@@ -153,6 +153,8 @@
   const setMenu = (open) => { $("#navLinks").classList.toggle("open", open); nav.classList.toggle("menu-open", open); menuBtn.setAttribute("aria-expanded", open); };
   menuBtn.addEventListener("click", () => setMenu(!$("#navLinks").classList.contains("open")));
   $$("#navLinks a").forEach((a) => a.addEventListener("click", () => setMenu(false)));
+  // Escape closes the phone menu and puts focus back on the menu button
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("#navLinks").classList.contains("open")) { setMenu(false); menuBtn.focus(); } });
   // header turns solid and WhatsApp button appears once past the hero
   // (batched to one update per frame, hero height cached so scrolling never forces a layout)
   let heroH = $(".hero").offsetHeight, scrollQueued = false;
