@@ -736,15 +736,16 @@
   availPanel.className = "avail-panel"; availPanel.id = "availPanel"; availPanel.setAttribute("role", "region");
   availPanel.innerHTML = `
     <button type="button" class="sd-x" aria-label="Close availability">×</button>
+    <div class="avail-head"><h3 data-cal="hall"></h3><span data-cal="cap"></span></div>
     <div class="cal-box">
       <div class="cal-head">
         <button type="button" class="cal-nav" data-cal="prev" aria-label="Previous month">‹</button>
-        <div class="cal-title"><span class="sd-kind" data-cal="hall"></span><h3 data-cal="title" aria-live="polite"></h3></div>
+        <div class="cal-title"><h3 data-cal="title" aria-live="polite"></h3></div>
         <button type="button" class="cal-nav" data-cal="next" aria-label="Next month">›</button>
       </div>
       <div class="cal-week" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
       <div class="cal-grid" data-cal="grid"></div>
-      <div class="cal-legend"><span><i class="lg-free"></i>Available</span><span><i class="lg-part"></i>Some sessions booked</span><span><i class="lg-full"></i>Fully booked</span></div>
+      <div class="cal-legend"><span><i class="lg-free"></i>Available</span><span><i class="lg-part"></i>Some sessions booked</span><span><i class="lg-full"></i>Fully booked</span><span><i class="lg-today"></i>Today</span></div>
     </div>
     <div class="cal-day" data-cal="day" aria-live="polite"></div>`;
   const calEl = (k) => availPanel.querySelector(`[data-cal="${k}"]`);
@@ -791,7 +792,8 @@
     const hall = allVenues().find((v) => (v.id || v.name) === CAL.hall);
     if (!hall) return closeAvail();
     availPanel.setAttribute("aria-label", `${hall.name} availability`);
-    calEl("hall").textContent = `${hall.name} · availability`;
+    calEl("hall").textContent = `${hall.name} availability`;
+    calEl("cap").textContent = hall.other ? (hall.tagline || "at your location") : `up to ${hall.capacity} guests`;
     const today = todayDubai(), t = new Date(today + "T00:00:00Z");
     const max = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate() + 730)).toISOString().slice(0, 10);
     calEl("title").textContent = new Date(Date.UTC(CAL.y, CAL.m, 1)).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
@@ -816,7 +818,10 @@
     const box = calEl("day");
     const about = hall.other ? "an event at my own venue" : hall.name;
     if (!CAL.sel) {
-      box.innerHTML = `<span class="sd-kind">${esc(hall.name)} · ${hall.other ? esc(hall.tagline || "at your location") : `up to ${hall.capacity} guests`}</span><p class="cal-day-empty">${hall.other ? "Tap a date to see when our team is free to come to you." : "Tap a date to see which sessions are free."}</p>
+      const times = C.sessions.slice().sort((a, b) => SESS_ORDER.indexOf(a.id) - SESS_ORDER.indexOf(b.id))
+        .map((x) => `<li><span>${esc(x.id)}</span><span>${esc(x.time)}</span></li>`).join("");
+      box.innerHTML = `<p class="cal-day-empty">${hall.other ? "Tap a date to see when our team is free to come to you." : "Tap a date to see which sessions are free."}</p>
+        <ul class="cal-times" aria-label="Sessions">${times}</ul>
         <p class="hint">Dates show confirmed bookings. Pending requests are confirmed by our team on WhatsApp.</p>
         ${inquiryBtn(`Hi Polybelle! I'd like to ask about ${about}.`)}`;
       return;
@@ -828,7 +833,6 @@
     const pickedSess = C.sessions.find((x) => x.id === CAL.sess);
     const inquiry = inquiryBtn(`Hi Polybelle! I'd like to ask about ${about} on ${plain(nice)}${pickedSess ? ` (${pickedSess.id}, ${plain(pickedSess.time)})` : ""}.`);
     box.innerHTML = `
-      <span class="sd-kind">${esc(hall.name)} · ${hall.other ? esc(hall.tagline || "at your location") : `up to ${hall.capacity} guests`}</span>
       <h4>${esc(nice)}</h4>
       ${st === "full" ? "" : `<p class="hint">Tap a free session to choose it.</p>`}
       <div class="cal-sess" role="radiogroup" aria-label="Session">${C.sessions.slice().sort((a, b) => SESS_ORDER.indexOf(a.id) - SESS_ORDER.indexOf(b.id)).map((x) => booked(x.id)

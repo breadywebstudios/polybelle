@@ -667,10 +667,31 @@ label.field { display: grid; gap: 7px; font-size: .74rem; font-weight: 500; lett
   .venue-map-link { position: static; gap: 0; padding: 4px 0; font-size: 0; letter-spacing: 0; background: none; box-shadow: none; color: var(--ink); }
   .venue-map-link svg { width: 17px; height: 17px; }
 }
-.avail-panel { padding-top: 48px; }
-.avail-panel .sd-x { top: 8px; right: 10px; }
-.avail-panel::after { content: "Tap a date to see its sessions"; position: absolute; top: 18px; left: 26px; font: 400 .6875rem/1 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
-@media (max-width: 860px) { .avail-panel { padding-top: 46px; } .avail-panel::after { left: 14px; } }
+/* availability panel: one header names the hall, the calendar and day card sit under it */
+.avail-panel { padding-top: 20px; row-gap: 16px; }
+.avail-panel .sd-x { top: 12px; right: 14px; }
+.avail-head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding-right: 44px; min-height: 34px; }
+.avail-head h3 { font: 500 1.45rem/1.2 var(--serif); margin: 0; }
+.avail-head span { color: var(--muted); font-size: .9rem; }
+@media (max-width: 860px) { .avail-panel { padding-top: 16px; } .avail-head h3 { font-size: 1.3rem; } }
+
+/* day cells: level numerals; dot shows free / some booked / fully booked */
+.cal-head h3, .cal-day h4 { font-variant-numeric: lining-nums; }
+.cal-d { aspect-ratio: 5 / 4; font: 500 1.12rem/1 var(--serif); font-variant-numeric: lining-nums tabular-nums; }
+.cal-blank { aspect-ratio: 5 / 4; }
+.cal-d::after { bottom: 12%; }
+.cal-d.today { box-shadow: none; border-color: var(--gold-soft); }
+.cal-d.today:not(.sel) { color: var(--gold); }
+.cal-d.sel { box-shadow: none; }
+.cal-legend { gap: 8px 20px; font-size: .84rem; font-weight: 400; }
+.cal-legend i { width: 8px; height: 8px; }
+.cal-legend .lg-today { width: 14px; height: 11px; border-radius: 2px; background: var(--ivory); border: 1px solid var(--gold-soft); }
+
+/* day card before a date is picked: what the sessions are */
+.cal-times { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.cal-times li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: .92rem; }
+.cal-times li span:last-child { color: var(--muted); font-variant-numeric: lining-nums tabular-nums; }
+.cal-day .cal-day-empty { font-size: 1.25rem; }
 
 /* calendar sessions are selectable */
 .cal-sess { display: grid; gap: 8px; }
