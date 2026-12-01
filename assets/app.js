@@ -885,12 +885,17 @@
       .then(({ data }) => { R.items = data || []; renderReviews(); });
     sb.from("pb_services").select("name,kind,category,description,image_url,image_pos,inclusions,price_from").eq("active", true).order("sort_order").order("name")
       .then(({ data }) => { if (data?.length) { services = data; renderServices(); update(); } });
-    const [venues, settings, otherVenueSettings] = await Promise.all([
+    const [venues, settings, otherVenueSettings, sessionSettings] = await Promise.all([
       sb.from("pb_venues").select("id,name,tagline,description,venue_address,capacity,branch,google_maps_url,image_url,image_pos,price_from,sort_order,shares_with").eq("active", true).order("sort_order").order("name"),
       sb.rpc("pb_public_settings"),
       sb.rpc("pb_public_other_venue"),
+      sb.rpc("pb_public_sessions"),
       loadBooked()
     ]);
+    // hall timings set in Admin → Settings (config.js keeps the fallback if they can't load)
+    const liveSessions = Array.isArray(sessionSettings.data) ? sessionSettings.data.filter((x) => x.show && x.time && SESS_ORDER.includes(x.id)) : [];
+    if (liveSessions.length) C.sessions = liveSessions.map((x) => ({ id: x.id, time: x.time }));
+    renderSessionsFaq();
     if (otherVenueSettings.error) console.error("Couldn't load Other venues settings:", otherVenueSettings.error.message);
     if (otherVenueSettings.data) {
       OV = { ...OV, ...otherVenueSettings.data };
@@ -901,6 +906,14 @@
     const s = settings.data?.[0];
     if (s) { state.whatsapp = s.booking_whatsapp || state.whatsapp; state.phones = s.display_phones || state.phones; renderContact(); }
     update();
+  }
+
+  // FAQ "What time slots can I book?" follows the hall timings
+  function renderSessionsFaq() {
+    const el = $("#faqSessions"); if (!el) return;
+    const n = C.sessions.length, words = ["one", "two", "three", "four"][n - 1] || n;
+    const list = C.sessions.slice().sort((a, b) => SESS_ORDER.indexOf(a.id) - SESS_ORDER.indexOf(b.id)).map((x) => `${x.id} ${x.time}`);
+    el.textContent = `Each hall is booked by session, with ${words} session${n === 1 ? "" : "s"} a day: ${list.length > 1 ? list.slice(0, -1).join(", ") + " and " + list[list.length - 1] : list[0]}.`;
   }
 
   // ---------- Facebook page previews (About section)

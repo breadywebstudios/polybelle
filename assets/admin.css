@@ -352,3 +352,11 @@ i.c-Cancelled, .ac-chip.c-Cancelled { background: #F1E4E1; color: #9A4436; text-
 .in-files { display: flex; gap: 8px; flex-wrap: wrap; }
 .in-frame { width: 100%; height: 60vh; min-height: 320px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
 .in-text { white-space: pre-wrap; word-break: break-word; font-size: .95rem; line-height: 1.55; }
+
+/* Settings → Hall timings */
+.sess-rows { display: grid; gap: 10px; }
+.sess-row { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 0; display: grid; grid-template-columns: 9rem 1fr 1fr; gap: 6px 12px; align-items: end; }
+.sess-row .sess-on { display: flex; align-items: center; gap: 8px; padding-bottom: 10px; cursor: pointer; }
+.sess-row .sess-preview { grid-column: 1 / -1; margin: 0; }
+.sess-row:has([name=show]:not(:checked)) .field, .sess-row:has([name=show]:not(:checked)) .sess-preview { opacity: .55; }
+@media (max-width: 520px) { .sess-row { grid-template-columns: 1fr 1fr; } .sess-row .sess-on { grid-column: 1 / -1; padding-bottom: 0; } }

@@ -1735,8 +1735,54 @@
     g.invoice_footer.value = data.invoice_footer;
     g.next_no.value = data.invoice_counter + 1;
     S.otherVenue = data.other_venue || C.otherVenue;
+    if (Array.isArray(data.sessions)) { S.sessions = data.sessions; applySessions(); }
+    renderSessionRows();
     renderVenues();
   }
+
+  // ---------------- hall timings (sessions)
+  // Names are fixed (bookings and clash checks use them); the admin sets on/off and the time range.
+  const SESSION_IDS = ["Morning", "Afternoon", "Evening"];
+  const SESSION_DEFAULT = { Morning: ["08:00", "12:00"], Afternoon: ["12:00", "16:00"], Evening: ["18:00", ""] };
+  const clock = (hm) => {
+    const [h, m] = hm.split(":").map(Number);
+    if (h === 12 && m === 0) return "12 noon";
+    return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+  };
+  const rangeText = (from, to) => to ? `${clock(from)} – ${clock(to)}` : `${clock(from)} onwards`;
+  // the booking form, calendar and messages read C.sessions: keep it to the sessions that are switched on
+  function applySessions() {
+    const on = (S.sessions || []).filter((s) => s.show && SESSION_IDS.includes(s.id));
+    if (on.length) C.sessions = on.map((s) => ({ id: s.id, time: s.time }));
+  }
+  function renderSessionRows() {
+    const saved = S.sessions || C.sessions.map((s) => ({ ...s, show: true }));
+    $("#sessionRows").innerHTML = SESSION_IDS.map((id) => {
+      const s = saved.find((x) => x.id === id) || {}, d = SESSION_DEFAULT[id];
+      return `<fieldset class="sess-row" data-sess="${id}">
+        <label class="sess-on"><input type="checkbox" name="show" ${s.show ? "checked" : ""}> <b>${id}</b></label>
+        <label class="field">From<input type="time" name="from" value="${esc(s.from || d[0])}" required></label>
+        <label class="field">To<input type="time" name="to" value="${esc(s.from ? s.to || "" : d[1])}"></label>
+        <small class="hint sess-preview"></small>
+      </fieldset>`;
+    }).join("");
+    const preview = (row) => { const f = $("[name=from]", row).value, t = $("[name=to]", row).value; $(".sess-preview", row).textContent = f ? rangeText(f, t) : ""; };
+    $$("#sessionRows .sess-row").forEach((row) => { preview(row); row.addEventListener("input", () => preview(row)); });
+  }
+  $("#sessionsForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const sessions = $$("#sessionRows .sess-row").map((row) => {
+      const from = $("[name=from]", row).value, to = $("[name=to]", row).value;
+      return { id: row.dataset.sess, show: $("[name=show]", row).checked, from, to, time: from ? rangeText(from, to) : "" };
+    });
+    if (!sessions.some((s) => s.show)) return toast("Keep at least one session switched on.");
+    const bad = sessions.find((s) => s.show && (!s.from || (s.to && s.to <= s.from)));
+    if (bad) return toast(`${bad.id}: the "To" time must be after the "From" time.`);
+    const { error } = await sb.from("pb_settings").update({ sessions }).eq("id", 1);
+    if (error) return toast(error.message.includes("sessions") ? "Couldn't save: the hall timings database update hasn't been applied yet." : error.message);
+    S.sessions = sessions; applySessions();
+    toast("Hall timings saved — the website uses them right away");
+  });
   $("#invoiceSettingsForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const g = e.target, next = parseInt(g.next_no.value, 10);
